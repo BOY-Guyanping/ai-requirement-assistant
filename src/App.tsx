@@ -1,13 +1,30 @@
 import { useState } from 'react'
 import './App.css'
-import { getPlaceholderResult } from './result'
+import { requestTechnicalSolution } from './generate'
+import { getRequirementError } from './result'
 
 function App() {
   const [requirement, setRequirement] = useState('')
   const [result, setResult] = useState('尚未生成技术方案。')
+  const [isLoading, setIsLoading] = useState(false)
 
-  const handleGenerate = () => {
-    setResult(getPlaceholderResult(requirement))
+  const handleGenerate = async () => {
+    const requirementError = getRequirementError(requirement)
+    if (requirementError) {
+      setResult(requirementError)
+      return
+    }
+
+    setIsLoading(true)
+    try {
+      setResult(await requestTechnicalSolution(requirement))
+    } catch (error) {
+      setResult(
+        error instanceof Error ? error.message : '生成失败，请稍后重试。',
+      )
+    } finally {
+      setIsLoading(false)
+    }
   }
 
   return (
@@ -32,14 +49,19 @@ function App() {
           />
         </div>
 
-        <button type="button" onClick={handleGenerate}>
-          生成技术方案
+        <button
+          type="button"
+          onClick={handleGenerate}
+          disabled={isLoading}
+        >
+          {isLoading ? '正在生成…' : '生成技术方案'}
         </button>
 
         <section
           className="result-panel"
           aria-labelledby="result-title"
           aria-live="polite"
+          aria-busy={isLoading}
         >
           <h2 id="result-title">生成结果</h2>
           <p>{result}</p>
