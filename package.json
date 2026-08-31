@@ -4,12 +4,13 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "concurrently -k -n client,server -c blue,green \"npm:dev:client\" \"npm:dev:server\"",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "test": "node --import tsx --test src/*.test.ts server/*.test.ts",
     "dev:server": "tsx watch server/index.ts",
-    "start:server": "tsx server/index.ts"
+    "start:server": "tsx server/index.ts",
+    "dev:client": "vite"
   },
   "dependencies": {
     "dotenv": "^17.4.2",
@@ -23,6 +24,7 @@
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.4",
     "@vitejs/plugin-react": "^6.1.0",
+    "concurrently": "^10.0.5",
     "tsx": "^4.23.13",
     "typescript": "~6.0.2",
     "vite": "^8.2.2"
