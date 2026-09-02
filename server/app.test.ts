@@ -54,13 +54,18 @@ test('rejects a blank requirement without calling the generator', async (t) => {
   assert.equal(generateCalls, 0)
 })
 
-test('returns a generated solution for a trimmed requirement', async (t) => {
+test('parses and directly returns a generated JSON solution', async (t) => {
   const requirements: string[] = []
   const running = await startApp({
     apiKey: 'key',
     generate: async (requirement) => {
       requirements.push(requirement)
-      return '技术方案'
+      return JSON.stringify({
+        summary: '需求概要',
+        questions: ['待澄清问题1'],
+        technical_plan: ['技术方案1'],
+        risks: ['风险点1'],
+      })
     },
   })
   t.after(running.close)
@@ -70,8 +75,41 @@ test('returns a generated solution for a trimmed requirement', async (t) => {
   })
 
   assert.equal(response.status, 200)
-  assert.deepEqual(await response.json(), { result: '技术方案' })
+  assert.deepEqual(await response.json(), {
+    summary: '需求概要',
+    questions: ['待澄清问题1'],
+    technical_plan: ['技术方案1'],
+    risks: ['风险点1'],
+  })
   assert.deepEqual(requirements, ['设计登录系统'])
+})
+
+test('logs the raw model response and returns a clear error for invalid JSON', async (t) => {
+  const rawResponse = '这不是 JSON'
+  const loggedValues: unknown[][] = []
+  const originalConsoleError = console.error
+  console.error = (...values: unknown[]) => {
+    loggedValues.push(values)
+  }
+  t.after(() => {
+    console.error = originalConsoleError
+  })
+
+  const running = await startApp({
+    apiKey: 'key',
+    generate: async () => rawResponse,
+  })
+  t.after(running.close)
+
+  const response = await running.postJson({ requirement: '需求' })
+
+  assert.equal(response.status, 500)
+  assert.deepEqual(await response.json(), {
+    error: 'AI 服务返回的内容不是有效 JSON，无法生成结构化结果。',
+  })
+  assert.deepEqual(loggedValues, [
+    ['DeepSeek 原始返回内容：', rawResponse],
+  ])
 })
 
 test('returns a safe configuration error when the API key is missing', async (t) => {

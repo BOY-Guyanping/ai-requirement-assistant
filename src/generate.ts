@@ -19,7 +19,7 @@ export async function requestTechnicalSolution(
     throw new Error(readStringProperty(payload, 'error') ?? '生成失败，请稍后重试。')
   }
 
-  const result = readStringProperty(payload, 'result')
+  const result = formatStructuredResult(payload)
   if (!result) {
     throw new Error('生成失败，请稍后重试。')
   }
@@ -29,7 +29,7 @@ export async function requestTechnicalSolution(
 
 function readStringProperty(
   payload: unknown,
-  property: 'error' | 'result',
+  property: string,
 ): string | null {
   if (typeof payload !== 'object' || payload === null) {
     return null
@@ -37,4 +37,37 @@ function readStringProperty(
 
   const value: unknown = (payload as Record<string, unknown>)[property]
   return typeof value === 'string' && value.trim() ? value : null
+}
+
+function formatStructuredResult(payload: unknown): string | null {
+  const summary = readStringProperty(payload, 'summary')
+  const questions = readStringArray(payload, 'questions')
+  const technicalPlan = readStringArray(payload, 'technical_plan')
+  const risks = readStringArray(payload, 'risks')
+
+  if (!summary || !questions || !technicalPlan || !risks) {
+    return null
+  }
+
+  return [
+    `需求概要\n${summary}`,
+    `待澄清问题\n${formatList(questions)}`,
+    `技术方案\n${formatList(technicalPlan)}`,
+    `风险点\n${formatList(risks)}`,
+  ].join('\n\n')
+}
+
+function readStringArray(payload: unknown, property: string): string[] | null {
+  if (typeof payload !== 'object' || payload === null) {
+    return null
+  }
+
+  const value: unknown = (payload as Record<string, unknown>)[property]
+  return Array.isArray(value) && value.every((item) => typeof item === 'string')
+    ? value
+    : null
+}
+
+function formatList(items: string[]): string {
+  return items.map((item, index) => `${index + 1}. ${item}`).join('\n')
 }

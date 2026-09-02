@@ -45,7 +45,10 @@ test('sends the fixed model, prompt, and server authorization to DeepSeek', asyn
     messages: Array<{ role: string; content: string }>
   }
   assert.equal(body.model, 'deepseek-chat')
-  assert.match(body.messages[0]?.content ?? '', /中文技术方案/)
+  assert.match(body.messages[0]?.content ?? '', /只返回 JSON/)
+  assert.match(body.messages[0]?.content ?? '', /technical_plan/)
+  assert.match(body.messages[0]?.content ?? '', /不要返回 Markdown/)
+  assert.match(body.messages[0]?.content ?? '', /不要使用 ```json 代码块/)
   assert.deepEqual(body.messages.at(-1), {
     role: 'user',
     content: '设计登录系统',

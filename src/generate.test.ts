@@ -2,18 +2,26 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { requestTechnicalSolution } from './generate.ts'
 
-test('posts the requirement and returns the generated result', async () => {
+test('posts the requirement and formats the structured result', async () => {
   let recordedUrl = ''
   let recordedInit: RequestInit | undefined
   const fetchImpl: typeof fetch = async (input, init) => {
     recordedUrl = String(input)
     recordedInit = init
-    return Response.json({ result: '技术方案' })
+    return Response.json({
+      summary: '需求概要',
+      questions: ['待澄清问题1'],
+      technical_plan: ['技术方案1'],
+      risks: ['风险点1'],
+    })
   }
 
   const result = await requestTechnicalSolution('设计登录系统', fetchImpl)
 
-  assert.equal(result, '技术方案')
+  assert.equal(
+    result,
+    '需求概要\n需求概要\n\n待澄清问题\n1. 待澄清问题1\n\n技术方案\n1. 技术方案1\n\n风险点\n1. 风险点1',
+  )
   assert.equal(recordedUrl, '/api/generate')
   assert.equal(recordedInit?.method, 'POST')
   assert.equal(
@@ -60,8 +68,8 @@ test('uses a generic error for malformed JSON', async () => {
   })
 })
 
-test('uses a generic error when a successful response has no result', async () => {
-  const fetchImpl: typeof fetch = async () => Response.json({ result: '' })
+test('uses a generic error when a successful response has no structured result', async () => {
+  const fetchImpl: typeof fetch = async () => Response.json({ summary: '' })
 
   await assert.rejects(requestTechnicalSolution('需求', fetchImpl), {
     message: '生成失败，请稍后重试。',

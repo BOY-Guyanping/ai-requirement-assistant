@@ -36,7 +36,19 @@ export function createApp(options: AppOptions = {}): Express {
 
     try {
       const result = await generate(requirement.trim())
-      response.json({ result })
+      let parsedResult: unknown
+
+      try {
+        parsedResult = JSON.parse(result)
+      } catch {
+        console.error('DeepSeek 原始返回内容：', result)
+        response.status(500).json({
+          error: 'AI 服务返回的内容不是有效 JSON，无法生成结构化结果。',
+        })
+        return
+      }
+
+      response.json(parsedResult)
     } catch (error) {
       if (error instanceof DeepSeekError && error.kind === 'upstream') {
         response.status(502).json({

@@ -1,7 +1,13 @@
 const DEEPSEEK_URL = 'https://api.deepseek.com/chat/completions'
 
-const SYSTEM_PROMPT =
-  '你是一名资深软件架构师。请根据需求输出结构清晰、可执行的中文技术方案，包括目标、架构、模块、数据流、风险和实施步骤。'
+const SYSTEM_PROMPT = `你是一名资深软件架构师。请根据用户需求只返回 JSON，且必须严格使用以下结构：
+{
+  "summary": "需求概要",
+  "questions": ["待澄清问题1"],
+  "technical_plan": ["技术方案1"],
+  "risks": ["风险点1"]
+}
+不要返回 Markdown，不要使用 \`\`\`json 代码块，不要添加 JSON 之外的任何解释或文字。`
 
 export class DeepSeekError extends Error {
   readonly kind: 'upstream' | 'invalid-response'
